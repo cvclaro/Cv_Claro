@@ -256,11 +256,71 @@ $('cancelCrop').onclick=()=>{$('cropModal').classList.add('hidden');if(pendingUR
 $('applyCrop').onclick=()=>{const img=$('cropImage'),stage=$('cropStage'),sw=stage.clientWidth,sh=stage.clientHeight,scale=Math.max(sw/img.naturalWidth,sh/img.naturalHeight)*cropZoom,w=img.naturalWidth*scale,h=img.naturalHeight*scale,left=(sw-w)/2+cropX,top=(sh-h)/2+cropY;const sx=Math.max(0,-left/scale),sy=Math.max(0,-top/scale),sWidth=Math.min(img.naturalWidth-sx,sw/scale),sHeight=Math.min(img.naturalHeight-sy,sh/scale),canvas=document.createElement('canvas');canvas.width=600;canvas.height=800;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,600,800);ctx.drawImage(img,sx,sy,sWidth,sHeight,0,0,600,800);photoURL=canvas.toDataURL('image/jpeg',.92);if(pendingURL){if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=pendingURL;pendingURL=''}$('photoPreview').src=photoURL;$('cvPhoto').src=photoURL;$('editPhoto').disabled=false;$('cropModal').classList.add('hidden');update()};
 $('editPhoto').onclick=openCrop;
 $('removePhoto').onclick=()=>{if(photoURL&&photoURL.startsWith('blob:'))URL.revokeObjectURL(photoURL);if(sourceURL)URL.revokeObjectURL(sourceURL);if(pendingURL)URL.revokeObjectURL(pendingURL);photoURL='';sourceURL='';pendingURL='';$('photo').value='';$('editPhoto').disabled=true;$('photoPreview').src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="90" height="105"%3E%3Crect width="100%25" height="100%25" fill="%23eef1f4"/%3E%3C/svg%3E';$('cvPhoto').removeAttribute('src');update()};
-$('print').onclick=async()=>{if(!val('name')){alert('Completá tu nombre antes de guardar el PDF.');return}const button=$('print');if(typeof html2pdf==='undefined'){alert('No se pudo cargar el generador de PDF. Revisá tu conexión e intentá nuevamente.');return}const original=button.textContent;button.disabled=true;button.textContent='Generando PDF…';try{const safeName=(val('name')||'CV').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'')||'CV';await html2pdf().set({margin:[10,10,10,10],filename:'CV-'+safeName+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from($('paper')).save()}catch(error){console.error(error);alert('No se pudo generar el PDF. Volvé a intentarlo.')}finally{button.disabled=false;button.textContent=original}};
+
+async function generatePdf(){
+ if(!val('name')){alert('Completá tu nombre antes de guardar el PDF.');return}
+ const button=$('print');
+ if(typeof html2pdf==='undefined'){alert('No se pudo cargar el generador de PDF. Revisá tu conexión e intentá nuevamente.');return}
+ const original=button.textContent;button.disabled=true;button.textContent='Generando PDF…';
+ try{const safeName=(val('name')||'CV').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'')||'CV';await html2pdf().set({margin:[10,10,10,10],filename:'CV-'+safeName+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from($('paper')).save()}
+ catch(error){console.error(error);alert('No se pudo generar el PDF. Volvé a intentarlo.')}
+ finally{button.disabled=false;button.textContent='Pagar y descargar PDF · $6.000'}
+}
+function saveDraftForCheckout(){
+ const fields={};['name','role','city','email','phone','linkedin','profile','skills','languages','template','country'].forEach(id=>fields[id]=$(id).value);
+ const jobs=[...document.querySelectorAll('#jobs .entry')].map(w=>({title:w.querySelector('.job-title').value,company:w.querySelector('.job-company').value,from:w.querySelector('.job-from').value,to:w.querySelector('.job-to').value,detail:w.querySelector('.job-detail').value}));
+ const schools=[...document.querySelectorAll('#schools .entry')].map(w=>({title:w.querySelector('.school-title').value,place:w.querySelector('.school-place').value,period:w.querySelector('.school-period').value}));
+ sessionStorage.setItem('cvClaroDraft',JSON.stringify({fields,jobs,schools,photoURL}));
+}
+function restoreDraftAfterCheckout(){
+ try{
+  const raw=sessionStorage.getItem('cvClaroDraft');if(!raw)return;
+  const draft=JSON.parse(raw);
+  Object.entries(draft.fields||{}).forEach(([id,value])=>{if($(id))$(id).value=value});
+  $('jobs').innerHTML='';$('schools').innerHTML='';
+  (draft.jobs||[]).forEach(j=>{addEntry('job');const w=$('jobs').lastElementChild;w.querySelector('.job-title').value=j.title||'';w.querySelector('.job-company').value=j.company||'';w.querySelector('.job-from').value=j.from||'';w.querySelector('.job-to').value=j.to||'';w.querySelector('.job-detail').value=j.detail||''});
+  (draft.schools||[]).forEach(s=>{addEntry('school');const w=$('schools').lastElementChild;w.querySelector('.school-title').value=s.title||'';w.querySelector('.school-place').value=s.place||'';w.querySelector('.school-period').value=s.period||''});
+  if(draft.photoURL){photoURL=draft.photoURL;$('photoPreview').src=photoURL;$('cvPhoto').src=photoURL;$('editPhoto').disabled=false}
+  update();
+ }catch(error){console.error('No se pudo recuperar el CV:',error)}
+}
+async function handlePaymentReturn(){
+ const params=new URLSearchParams(location.search);
+ if(params.get('payment')!=='success')return;
+ history.replaceState({},'',location.pathname);
+ const pending=JSON.parse(sessionStorage.getItem('cvClaroPendingPayment')||'null');
+ if(!pending?.orderId||!pending?.proof){alert('Volviste de Mercado Pago, pero no encontramos los datos de esta compra. Contactanos antes de volver a pagar.');return}
+ const button=$('print');button.disabled=true;button.textContent='Verificando pago…';
+ try{
+  const response=await fetch('https://cv-claro-api.onrender.com/api/verify-order/'+encodeURIComponent(pending.orderId)+'?proof='+encodeURIComponent(pending.proof));
+  const result=await response.json();
+  if(!response.ok||!result.approved){alert('Mercado Pago todavía no confirmó el pago. Si pagaste, esperá unos minutos y volvé a consultar. No vuelvas a pagar todavía.');return}
+  sessionStorage.setItem('cvClaroPaid','yes');
+  sessionStorage.removeItem('cvClaroPendingPayment');
+  alert('¡Pago confirmado! Ahora se descargará tu currículum.');
+  await generatePdf();
+ }catch(error){console.error(error);alert('No pudimos verificar el pago en este momento. No vuelvas a pagar; intentá nuevamente más tarde.')}
+ finally{button.disabled=false;if(sessionStorage.getItem('cvClaroPaid')==='yes')button.textContent='Descargar PDF';else button.textContent='Pagar y descargar PDF · $6.000'}
+}
+$('print').textContent='Pagar y descargar PDF · $6.000';
+$('print').onclick=async()=>{
+ if(sessionStorage.getItem('cvClaroPaid')==='yes'){await generatePdf();return}
+ if(!val('name')||!val('email')){alert('Completá nombre y email antes de continuar.');return}
+ const button=$('print');button.disabled=true;button.textContent='Conectando con Mercado Pago…';
+ try{
+  saveDraftForCheckout();
+  const response=await fetch('https://cv-claro-api.onrender.com/api/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+  const result=await response.json();
+  if(!response.ok||!result.checkoutUrl||!result.orderId||!result.proof)throw new Error(result.error||'No se pudo iniciar el pago.');
+  sessionStorage.setItem('cvClaroPendingPayment',JSON.stringify({orderId:result.orderId,proof:result.proof}));
+  window.location.href=result.checkoutUrl;
+ }catch(error){console.error(error);alert(error.message||'No se pudo conectar con Mercado Pago. Intentá nuevamente.');button.disabled=false;button.textContent='Pagar y descargar PDF · $6.000'}
+};
+
 $('clear').onclick=()=>{if(!confirm('¿Borrar todos los datos del currículum?'))return;document.querySelectorAll('input:not([type=file]),textarea').forEach(x=>x.value='');$('jobs').innerHTML='';$('schools').innerHTML='';$('photo').value='';if(photoURL&&photoURL.startsWith('blob:'))URL.revokeObjectURL(photoURL);if(sourceURL)URL.revokeObjectURL(sourceURL);if(pendingURL)URL.revokeObjectURL(pendingURL);photoURL='';sourceURL='';pendingURL='';$('editPhoto').disabled=true;$('cvPhoto').removeAttribute('src');$('photoPreview').src='';addEntry('job');addEntry('school');step=0;showStep();update()};
 $('previewGuide').onclick=()=>{$('guide').classList.toggle('hidden');$('previewGuide').textContent=$('guide').classList.contains('hidden')?'Ver muestra':'Ocultar muestra'};
 $('jobCountry').addEventListener('change',renderJobDirectory);$('jobArea').addEventListener('change',renderJobDirectory);renderJobDirectory();
-addEntry('job');addEntry('school');update();showStep();
+addEntry('job');addEntry('school');restoreDraftAfterCheckout();update();showStep();handlePaymentReturn();
 })();
 </script>
 </body>
