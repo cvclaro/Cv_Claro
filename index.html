@@ -77,7 +77,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 </section>
 <section class="card preview-card">
  <div class="preview-head"><div><h2>Vista previa</h2><small>Se actualiza mientras completás los datos.</small></div><span class="tag">Gratis · Demo</span></div>
- <div class="preview-controls no-print"><button class="btn" id="print">Imprimir / Guardar PDF</button><button class="btn" id="clear">Borrar datos</button></div>
+ <div class="preview-controls no-print"><button class="btn primary" id="print">Guardar PDF</button><button class="btn" id="clear">Borrar datos</button></div>
  <article class="paper" id="paper">
   <div class="cv-top"><img id="cvPhoto" class="cv-photo" alt="Fotografía de perfil"><div><h1 class="cv-name" id="outName">Nombre y apellido</h1><p class="cv-role" id="outRole">Puesto o profesión</p><p class="cv-contact" id="outContact">Email · Teléfono · Ciudad</p><p class="cv-contact" id="outLinkedin"></p></div></div>
   <section class="cv-section" id="profileSection"><h3>Perfil profesional</h3><p id="outProfile">Tu presentación profesional aparecerá aquí.</p></section>
@@ -132,6 +132,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
 </section>
 </main>
 <footer>CV Claro · Prototipo inicial. No es un servicio de contratación ni garantiza superar filtros ATS.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" referrerpolicy="no-referrer"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);let step=0,photoURL='',sourceURL='',pendingURL='',cropZoom=1,cropX=0,cropY=0,dragState=null,baseW=0,baseH=0;
@@ -255,7 +256,7 @@ $('cancelCrop').onclick=()=>{$('cropModal').classList.add('hidden');if(pendingUR
 $('applyCrop').onclick=()=>{const img=$('cropImage'),stage=$('cropStage'),sw=stage.clientWidth,sh=stage.clientHeight,scale=Math.max(sw/img.naturalWidth,sh/img.naturalHeight)*cropZoom,w=img.naturalWidth*scale,h=img.naturalHeight*scale,left=(sw-w)/2+cropX,top=(sh-h)/2+cropY;const sx=Math.max(0,-left/scale),sy=Math.max(0,-top/scale),sWidth=Math.min(img.naturalWidth-sx,sw/scale),sHeight=Math.min(img.naturalHeight-sy,sh/scale),canvas=document.createElement('canvas');canvas.width=600;canvas.height=800;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,600,800);ctx.drawImage(img,sx,sy,sWidth,sHeight,0,0,600,800);photoURL=canvas.toDataURL('image/jpeg',.92);if(pendingURL){if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=pendingURL;pendingURL=''}$('photoPreview').src=photoURL;$('cvPhoto').src=photoURL;$('editPhoto').disabled=false;$('cropModal').classList.add('hidden');update()};
 $('editPhoto').onclick=openCrop;
 $('removePhoto').onclick=()=>{if(photoURL&&photoURL.startsWith('blob:'))URL.revokeObjectURL(photoURL);if(sourceURL)URL.revokeObjectURL(sourceURL);if(pendingURL)URL.revokeObjectURL(pendingURL);photoURL='';sourceURL='';pendingURL='';$('photo').value='';$('editPhoto').disabled=true;$('photoPreview').src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="90" height="105"%3E%3Crect width="100%25" height="100%25" fill="%23eef1f4"/%3E%3C/svg%3E';$('cvPhoto').removeAttribute('src');update()};
-$('print').onclick=()=>{if(!val('name')){alert('Completá tu nombre antes de imprimir.');return}window.print()};
+$('print').onclick=async()=>{if(!val('name')){alert('Completá tu nombre antes de guardar el PDF.');return}const button=$('print');if(typeof html2pdf==='undefined'){alert('No se pudo cargar el generador de PDF. Revisá tu conexión e intentá nuevamente.');return}const original=button.textContent;button.disabled=true;button.textContent='Generando PDF…';try{const safeName=(val('name')||'CV').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'')||'CV';await html2pdf().set({margin:[10,10,10,10],filename:'CV-'+safeName+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from($('paper')).save()}catch(error){console.error(error);alert('No se pudo generar el PDF. Volvé a intentarlo.')}finally{button.disabled=false;button.textContent=original}};
 $('clear').onclick=()=>{if(!confirm('¿Borrar todos los datos del currículum?'))return;document.querySelectorAll('input:not([type=file]),textarea').forEach(x=>x.value='');$('jobs').innerHTML='';$('schools').innerHTML='';$('photo').value='';if(photoURL&&photoURL.startsWith('blob:'))URL.revokeObjectURL(photoURL);if(sourceURL)URL.revokeObjectURL(sourceURL);if(pendingURL)URL.revokeObjectURL(pendingURL);photoURL='';sourceURL='';pendingURL='';$('editPhoto').disabled=true;$('cvPhoto').removeAttribute('src');$('photoPreview').src='';addEntry('job');addEntry('school');step=0;showStep();update()};
 $('previewGuide').onclick=()=>{$('guide').classList.toggle('hidden');$('previewGuide').textContent=$('guide').classList.contains('hidden')?'Ver muestra':'Ocultar muestra'};
 $('jobCountry').addEventListener('change',renderJobDirectory);$('jobArea').addEventListener('change',renderJobDirectory);renderJobDirectory();
