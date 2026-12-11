@@ -215,10 +215,35 @@ function findTaskKey(value){
  if(aliases[title])return aliases[title];
  return keys.find(k=>{const candidate=normalizeJobTitle(k);return title.length>=4&&(candidate.includes(title)||title.includes(candidate))})||'';
 }
+function getSuggestedTasks(value){
+ const raw=String(value||'').trim(),title=normalizeJobTitle(raw);
+ if(!title)return [];
+ const key=findTaskKey(raw);
+ if(key&&tasks[key])return tasks[key];
+ const has=(...words)=>words.some(w=>title.includes(w));
+ if(has('bombero','incendio','emergencia','rescate'))return ['Prevención y respuesta ante situaciones de emergencia según protocolos','Inspección y verificación de equipos de seguridad y prevención','Participación en prácticas y simulacros de emergencia','Asistencia y orientación a personas durante evacuaciones','Registro de intervenciones y comunicación de novedades'];
+ if(has('playero','estacion de servicio','combustible','surtidor'))return ['Atención y orientación a clientes en playa','Despacho de combustible siguiendo procedimientos de seguridad','Control y limpieza del sector de trabajo','Verificación de surtidores y elementos de seguridad','Cobro de consumos y manejo de medios de pago cuando corresponde'];
+ if(has('recurso humano','rrhh','personal','seleccion','reclut'))return ['Publicación y seguimiento de búsquedas laborales','Revisión de CV y coordinación de entrevistas','Armado y actualización de legajos del personal','Control de novedades, asistencia y documentación','Atención de consultas del personal y soporte administrativo'];
+ if(has('venta','vendedor','comercial','asesor','preventista'))return ['Atención y asesoramiento a clientes sobre productos o servicios','Detección de necesidades y preparación de propuestas','Seguimiento de consultas y oportunidades de venta','Registro de operaciones y actualización de información comercial','Acompañamiento posventa y resolución de consultas'];
+ if(has('cajer','caja','cobro','tesorer'))return ['Atención al público y cobro por distintos medios de pago','Apertura, control y cierre de caja','Emisión de comprobantes y control de operaciones','Arqueo de valores y detección de diferencias','Resolución de consultas y orientación a clientes'];
+ if(has('atencion','cliente','call center','contact center','soporte'))return ['Atención de consultas por canales presenciales, telefónicos o digitales','Registro y seguimiento de solicitudes en sistemas','Resolución de consultas y gestión de reclamos','Derivación de casos a las áreas correspondientes','Comunicación clara y seguimiento hasta brindar respuesta'];
+ if(has('niner','cuidad','babysitter','infantil'))return ['Cuidado y supervisión de niños de acuerdo con su edad','Acompañamiento en juegos y actividades recreativas','Organización de rutinas de alimentación, higiene y descanso','Preparación de comidas sencillas según indicaciones familiares','Comunicación de novedades a madres, padres o tutores'];
+ if(has('limpieza','maestranza','mucama','housekeeping'))return ['Limpieza y desinfección de espacios asignados','Reposición de artículos e insumos de higiene','Orden y mantenimiento de áreas comunes y privadas','Uso adecuado de productos y elementos de limpieza','Cumplimiento de rutinas y protocolos de higiene'];
+ if(has('cocin','gastronom','chef','pastel','panader'))return ['Preparación y elaboración de alimentos según recetas e indicaciones','Organización previa de ingredientes y utensilios','Mantenimiento del orden y la higiene del área de trabajo','Control y almacenamiento adecuado de insumos','Cumplimiento de normas de manipulación de alimentos'];
+ if(has('mozo','camarer','barista','bartender','salon'))return ['Atención y asesoramiento a clientes o comensales','Toma, carga y seguimiento de pedidos','Preparación y organización del espacio de atención','Coordinación con cocina, barra y equipo de trabajo','Cobro de consumos y resolución de consultas'];
+ if(has('chofer','conductor','repart','delivery','transporte'))return ['Traslado o entrega de personas y mercadería según recorrido asignado','Control básico del vehículo y documentación correspondiente','Planificación y cumplimiento de recorridos y horarios','Registro de entregas y novedades del servicio','Atención cordial y comunicación ante demoras o inconvenientes'];
+ if(has('deposito','logistic','repositor','stock','inventario'))return ['Recepción, control y almacenamiento de mercadería','Preparación y despacho de pedidos','Control y actualización de inventario y stock','Orden y mantenimiento del espacio de trabajo','Registro de movimientos y detección de diferencias'];
+ if(has('administr','secretari','recepcion','oficina','data entry','factur'))return ['Carga y actualización de datos en sistemas y planillas','Organización, archivo y control de documentación','Atención de consultas y coordinación de comunicaciones','Elaboración de informes y seguimiento de tareas','Gestión de trámites y apoyo administrativo al equipo'];
+ if(has('docent','profesor','maestr','educador','instructor'))return ['Planificación y desarrollo de actividades de enseñanza','Preparación de materiales y recursos didácticos','Acompañamiento y seguimiento de estudiantes','Evaluación y registro de avances','Comunicación con familias o equipos institucionales'];
+ if(has('enfermer','medic','salud','farmac','clinica','paciente'))return ['Atención y orientación a pacientes dentro de las funciones del puesto','Registro de información y actualización de documentación','Preparación y organización del espacio y materiales de trabajo','Cumplimiento de protocolos de higiene y seguridad','Coordinación y comunicación con el equipo de salud'];
+ if(has('seguridad','vigilador','guardia','sereno','custodia'))return ['Control de ingreso y egreso de personas y vehículos','Rondas y observación preventiva de las instalaciones','Registro de novedades e incidencias','Aplicación de protocolos ante situaciones inusuales','Comunicación con responsables y equipos de emergencia'];
+ if(has('construccion','albanil','pintor','electric','plomer','mantenimiento','tecnico','instalador'))return ['Ejecución de tareas propias del oficio según indicaciones y planos','Preparación y cuidado de herramientas y materiales','Mantenimiento, reparación o instalación de elementos','Verificación del trabajo realizado y cumplimiento de normas de seguridad','Orden y limpieza del área de trabajo'];
+ if(has('program','sistema','informat','desarroll','tecnolog','soporte tecnico'))return ['Ejecución de tareas técnicas y resolución de incidencias del área','Registro y seguimiento de requerimientos','Uso de herramientas y sistemas específicos del puesto','Documentación de tareas, procedimientos y resultados','Coordinación con el equipo para cumplir objetivos'];
+ return ['Realización de las tareas operativas propias del puesto según procedimientos establecidos','Atención de consultas y colaboración con clientes, usuarios o compañeros cuando corresponde','Organización de materiales, herramientas y espacio de trabajo','Registro de tareas realizadas y comunicación de novedades al responsable','Cumplimiento de horarios, normas internas y pautas de seguridad','Colaboración con el equipo para alcanzar los objetivos del área'];
+}
 function renderProfileSuggestion(){
- const role=val('role'),key=findTaskKey(role),panel=$('profileSuggestion'),copy=$('profileSuggestionText');
- if(!role||!key){panel.classList.add('hidden');copy.textContent='';return}
- const items=tasks[key]||[];
+ const role=val('role'),items=getSuggestedTasks(role),panel=$('profileSuggestion'),copy=$('profileSuggestionText');
+ if(!role||!items.length){panel.classList.add('hidden');copy.textContent='';return}
  const first=items.slice(0,2).join(' y ').toLocaleLowerCase('es');
  copy.textContent='Perfil orientativo para '+role+': interés y conocimientos en '+first+'. Se destaca por la organización, la responsabilidad, la atención al detalle y la capacidad para trabajar en equipo. Adaptá esta propuesta a tus tareas, fortalezas y experiencia reales.';
  panel.classList.remove('hidden');
@@ -239,12 +264,13 @@ function addEntry(type){
  $(type==='job'?'jobs':'schools').appendChild(wrap);update();
 }
 function showSuggestions(w){
- const key=findTaskKey(w.querySelector('.job-title').value);
+ const role=w.querySelector('.job-title').value,key=findTaskKey(role)||('custom:'+normalizeJobTitle(role));
+ const suggested=getSuggestedTasks(role);
  const box=w.querySelector('.suggestions'),list=w.querySelector('.tasklist');
- if(!key){box.classList.add('hidden');list.innerHTML='';w.dataset.suggestionKey='';return}
+ if(!suggested.length){box.classList.add('hidden');list.innerHTML='';w.dataset.suggestionKey='';return}
  if(w.dataset.suggestionKey===key&&!box.classList.contains('hidden'))return;
  w.dataset.suggestionKey=key;
- list.innerHTML=tasks[key].map(t=>`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input class="taskcheck" type="checkbox" value="${esc(t)}" style="width:auto;margin-top:3px"><span>${esc(t)}</span></label>`).join('');
+ list.innerHTML=suggested.map(t=>`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input class="taskcheck" type="checkbox" value="${esc(t)}" style="width:auto;margin-top:3px"><span>${esc(t)}</span></label>`).join('');
  box.classList.remove('hidden');
 }
 function renderEntries(){
