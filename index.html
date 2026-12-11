@@ -194,12 +194,23 @@ const tasks={
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function val(id){return $(id).value.trim()}
 function normalizeJobTitle(value){
- return String(value||'').toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+ return String(value||'').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 }
 function findTaskKey(value){
  const title=normalizeJobTitle(value);if(!title)return '';
  const keys=Object.keys(tasks);
  const exact=keys.find(k=>normalizeJobTitle(k)===title);if(exact)return exact;
+ const aliases={
+  'asistente administrativa':'Administrativo/a','asistente administrativo':'Administrativo/a',
+  'administrativo contable':'Auxiliar administrativo contable','auxiliar contable':'Auxiliar administrativo contable',
+  'asistente rrhh':'Asistente de recursos humanos','rrhh':'Asistente de recursos humanos',
+  'analista rrhh':'Analista de recursos humanos','recursos humanos':'Asistente de recursos humanos',
+  'atencion al cliente':'Oficial de atención al cliente','cajero bancario':'Cajera bancaria',
+  'cajera':'Cajera bancaria','secretaria':'Administrativo/a','secretario':'Administrativo/a',
+  'deposito':'Operario/a de depósito','logistica':'Auxiliar de logística','ventas':'Vendedor/a',
+  'limpieza':'Personal de limpieza'
+ };
+ if(aliases[title])return aliases[title];
  return keys.find(k=>{const candidate=normalizeJobTitle(k);return title.length>=4&&(candidate.includes(title)||title.includes(candidate))})||'';
 }
 function renderProfileSuggestion(){
